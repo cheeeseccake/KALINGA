@@ -1,0 +1,6 @@
+{
+  "name": "KALINGA",
+  "description": "Everyday struggles deserve smarter solutions. A Filipino civic-tech platform for commuting costs, commodity price transparency, household budgeting, community alerts, and government assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
