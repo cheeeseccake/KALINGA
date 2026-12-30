@@ -1415,6 +1415,22 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' });
 });
 
+// JSON error handler for malformed request bodies and unexpected API errors
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (!req.path.startsWith('/api')) {
+    next(err);
+    return;
+  }
+  if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'Invalid JSON request payload.' });
+    return;
+  }
+  console.error('Unhandled API error:', err);
+  if (!res.headersSent) {
+    res.status(500).json({ error: 'Unexpected server error.' });
+  }
+});
+
 async function startServer() {
   if (process.env['NODE_ENV'] !== 'production') {
     const vite = await createViteServer({

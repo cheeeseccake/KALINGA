@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { Search } from 'lucide-react';
 import { authFetch } from '../lib/firebase.ts';
+import { readJsonResponse, readJsonSafely } from '../lib/http.ts';
 import type {
   CommodityCatalogItem,
   CommodityCategory,
@@ -74,8 +75,8 @@ export const PresyoTrackerPanel: React.FC<PresyoTrackerPanelProps> = ({
         fetch(`/api/v1/prices?${new URLSearchParams({ ...(cityFilter.trim() ? { city: cityFilter.trim() } : {}) }).toString()}`),
       ]);
       if (catRes.ok) {
-        const body = await catRes.json();
-        const items: CommodityCatalogItem[] = body.commodities ?? [];
+        const body = await readJsonSafely<{ commodities?: CommodityCatalogItem[] }>(catRes);
+        const items: CommodityCatalogItem[] = body?.commodities ?? [];
         setCommodities(items);
         if (items.length > 0 && !selectedCommodityId) {
           setSelectedCommodityId(items[0].id);
@@ -86,8 +87,8 @@ export const PresyoTrackerPanel: React.FC<PresyoTrackerPanelProps> = ({
         }
       }
       if (priceRes.ok) {
-        const pBody = await priceRes.json();
-        setVerifiedPrices(pBody.prices ?? []);
+        const pBody = await readJsonSafely<{ prices?: VerifiedPriceItem[] }>(priceRes);
+        setVerifiedPrices(pBody?.prices ?? []);
       }
     } finally {
       setLoading(false);
@@ -97,16 +98,16 @@ export const PresyoTrackerPanel: React.FC<PresyoTrackerPanelProps> = ({
   const loadSubmissions = useCallback(async () => {
     const res = await authFetch('/api/v1/price-submissions');
     if (res.ok) {
-      const body = await res.json();
-      setMySubmissions(body.submissions ?? []);
+      const body = await readJsonSafely<{ submissions?: PriceSubmissionItem[] }>(res);
+      setMySubmissions(body?.submissions ?? []);
     }
   }, []);
 
   const loadHistory = useCallback(async (commodityId: number) => {
     const res = await fetch(`/api/v1/prices/${commodityId}/history`);
     if (res.ok) {
-      const body = await res.json();
-      setHistory(body.history ?? []);
+      const body = await readJsonSafely<{ history?: PriceHistoryPoint[] }>(res);
+      setHistory(body?.history ?? []);
     }
   }, []);
 
@@ -146,8 +147,7 @@ export const PresyoTrackerPanel: React.FC<PresyoTrackerPanelProps> = ({
           notes: subNotes.trim() || null,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Submission failed.');
+      await readJsonResponse(res, 'Submission failed.');
       setSubEstablishment('');
       setSubPrice('');
       setSubNotes('');

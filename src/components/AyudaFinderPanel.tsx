@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bookmark, BookmarkCheck, ExternalLink, Phone, Search, X } from 'lucide-react';
 import { authFetch } from '../lib/firebase.ts';
+import { readJsonResponse, readJsonSafely } from '../lib/http.ts';
 import type { AssistanceProgramItem, GovernmentAgency } from '../types/kalinga.ts';
 
 interface AyudaFinderPanelProps {
@@ -62,11 +63,10 @@ export const AyudaFinderPanel: React.FC<AyudaFinderPanelProps> = ({
       if (programSearch.trim()) params.set('search', programSearch.trim());
       const qs = params.toString() ? `?${params.toString()}` : '';
       const res = await fetch(`/api/v1/assistance-programs${qs}`);
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Unable to load published assistance programs.');
-      }
-      const body = await res.json();
+      const body = await readJsonResponse<{ programs?: AssistanceProgramItem[] }>(
+        res,
+        'Unable to load published assistance programs.',
+      );
       setPrograms(body.programs ?? []);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load assistance programs.');
@@ -80,8 +80,8 @@ export const AyudaFinderPanel: React.FC<AyudaFinderPanelProps> = ({
     try {
       const res = await authFetch('/api/v1/saved-programs');
       if (res.ok) {
-        const body = await res.json();
-        setSavedPrograms(body.programs ?? []);
+        const body = await readJsonSafely<{ programs?: AssistanceProgramItem[] }>(res);
+        setSavedPrograms(body?.programs ?? []);
       }
     } catch (err) {
       console.error('Failed to load saved programs:', err);
@@ -96,8 +96,8 @@ export const AyudaFinderPanel: React.FC<AyudaFinderPanelProps> = ({
       const qs = agencySearch.trim() ? `?search=${encodeURIComponent(agencySearch.trim())}` : '';
       const res = await fetch(`/api/v1/agencies${qs}`);
       if (res.ok) {
-        const body = await res.json();
-        setAgencies(body.agencies ?? []);
+        const body = await readJsonSafely<{ agencies?: GovernmentAgency[] }>(res);
+        setAgencies(body?.agencies ?? []);
       }
     } catch (err) {
       console.error('Failed to load agencies:', err);

@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { ExternalLink, Trash2, Calendar, Plus } from 'lucide-react';
 import { authFetch } from '../lib/firebase.ts';
+import { readJsonResponse } from '../lib/http.ts';
 import type { BudgetWorkspaceData } from '../types/kalinga.ts';
 
 interface SahodBudgetPanelProps {
@@ -83,8 +84,10 @@ export const SahodBudgetPanel: React.FC<SahodBudgetPanelProps> = ({ onToast }) =
     setError(null);
     try {
       const res = await authFetch(`/api/v1/budget/workspace?month=${encodeURIComponent(targetMonth)}`);
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not load budget workspace.');
+      const body = await readJsonResponse<BudgetWorkspaceData>(
+        res,
+        'Could not load budget workspace.',
+      );
       setData(body);
 
       if (body.salary?.profile) {
@@ -158,8 +161,7 @@ export const SahodBudgetPanel: React.FC<SahodBudgetPanelProps> = ({ onToast }) =
           otherMonthlyDeductions: other,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not save salary profile.');
+      await readJsonResponse(res, 'Could not save salary profile.');
       await loadWorkspace(monthKey);
       onToast('success', 'Private salary profile and deduction estimate updated.');
     } catch (err) {
@@ -188,8 +190,7 @@ export const SahodBudgetPanel: React.FC<SahodBudgetPanelProps> = ({ onToast }) =
           notes: budgetNotes.trim() || null,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not save budget.');
+      await readJsonResponse(res, 'Could not save budget.');
       setBudgetAmount('');
       setBudgetNotes('');
       await loadWorkspace(monthKey);
@@ -231,8 +232,7 @@ export const SahodBudgetPanel: React.FC<SahodBudgetPanelProps> = ({ onToast }) =
           transactionDate: txDate,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not record transaction.');
+      await readJsonResponse(res, 'Could not record transaction.');
       setTxAmount('');
       setTxDescription('');
       await loadWorkspace(monthKey);
@@ -274,8 +274,7 @@ export const SahodBudgetPanel: React.FC<SahodBudgetPanelProps> = ({ onToast }) =
           dueDay: due,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not add recurring bill.');
+      await readJsonResponse(res, 'Could not add recurring bill.');
       setBillTitle('');
       setBillAmount('');
       await loadWorkspace(monthKey);
@@ -325,8 +324,7 @@ export const SahodBudgetPanel: React.FC<SahodBudgetPanelProps> = ({ onToast }) =
           targetDate: goalTargetDate || null,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not save goal.');
+      await readJsonResponse(res, 'Could not save goal.');
       setGoalTitle('');
       setGoalTarget('');
       setGoalCurrent('0');

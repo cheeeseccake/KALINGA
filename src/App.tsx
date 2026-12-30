@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from './providers/AuthProvider.tsx';
 import { PublicLanding } from './components/PublicLanding.tsx';
 import { CitizenWorkspace } from './components/CitizenWorkspace.tsx';
 import { ToastBanner, type ToastMessage } from './components/Toast.tsx';
+import { readJsonResponse } from './lib/http.ts';
 import type { PublicOverviewData } from './types/kalinga.ts';
 
 const KalingaShell: React.FC = () => {
@@ -28,10 +29,10 @@ const KalingaShell: React.FC = () => {
     setOverviewError(null);
     try {
       const response = await fetch('/api/v1/public/overview');
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Could not load public directories.');
-      }
+      const data = await readJsonResponse<PublicOverviewData>(
+        response,
+        'Could not load public directories.',
+      );
       setOverview(data);
     } catch (err) {
       setOverviewError(err instanceof Error ? err.message : 'Unable to reach KALINGA API.');

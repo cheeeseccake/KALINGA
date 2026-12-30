@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Phone, ExternalLink } from 'lucide-react';
 import { authFetch } from '../lib/firebase.ts';
+import { readJsonResponse, readJsonSafely } from '../lib/http.ts';
 import { LeafletMap } from './LeafletMap.tsx';
 import type {
   CommunityReportItem,
@@ -49,8 +50,8 @@ export const BantayBayanPanel: React.FC<BantayBayanPanelProps> = ({
       const qs = categoryFilter ? `?category=${encodeURIComponent(categoryFilter)}` : '';
       const res = await authFetch(`/api/v1/community/reports${qs}`);
       if (res.ok) {
-        const body = await res.json();
-        setReports(body.reports ?? []);
+        const body = await readJsonSafely<{ reports?: CommunityReportItem[] }>(res);
+        setReports(body?.reports ?? []);
       }
     } finally {
       setLoading(false);
@@ -60,8 +61,8 @@ export const BantayBayanPanel: React.FC<BantayBayanPanelProps> = ({
   const loadAlerts = useCallback(async () => {
     const res = await fetch('/api/v1/community/alerts');
     if (res.ok) {
-      const body = await res.json();
-      setAlerts(body.alerts ?? []);
+      const body = await readJsonSafely<{ alerts?: EmergencyAlert[] }>(res);
+      setAlerts(body?.alerts ?? []);
     }
   }, []);
 
@@ -91,8 +92,7 @@ export const BantayBayanPanel: React.FC<BantayBayanPanelProps> = ({
           longitude: coords?.lng ?? null,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not submit community report.');
+      await readJsonResponse(res, 'Could not submit community report.');
       setTitle('');
       setApproximateArea('');
       setCityMunicipality('');

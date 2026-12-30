@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../providers/AuthProvider.tsx';
 import { authFetch } from '../lib/firebase.ts';
+import { readJsonResponse, readJsonSafely } from '../lib/http.ts';
 import { DashboardOverview } from './DashboardOverview.tsx';
 import { NotificationsPanel } from './NotificationsPanel.tsx';
 import { ProfileSettingsPanel } from './ProfileSettingsPanel.tsx';
@@ -93,9 +94,11 @@ export const CitizenWorkspace: React.FC<CitizenWorkspaceProps> = ({
     try {
       const dashRes = await authFetch('/api/v1/dashboard');
       if (dashRes.ok) {
-        const data: CitizenDashboardData = await dashRes.json();
-        setDashboard(data);
-        setActivity(data.recentActivity ?? []);
+        const data = await readJsonSafely<CitizenDashboardData>(dashRes);
+        if (data) {
+          setDashboard(data);
+          setActivity(data.recentActivity ?? []);
+        }
       }
     } catch (error) {
       console.error('Failed to load workspace dashboard:', error);
@@ -109,8 +112,8 @@ export const CitizenWorkspace: React.FC<CitizenWorkspaceProps> = ({
     try {
       const res = await authFetch(`/api/v1/notifications?filter=${filter}`);
       if (res.ok) {
-        const body = await res.json();
-        setNotifications(body.notifications ?? []);
+        const body = await readJsonSafely<{ notifications?: NotificationItem[] }>(res);
+        setNotifications(body?.notifications ?? []);
       }
     } catch (error) {
       console.error('Failed to load notifications:', error);
@@ -123,8 +126,8 @@ export const CitizenWorkspace: React.FC<CitizenWorkspaceProps> = ({
     try {
       const res = await authFetch('/api/v1/activity?limit=20');
       if (res.ok) {
-        const body = await res.json();
-        setActivity(body.activity ?? []);
+        const body = await readJsonSafely<{ activity?: ActivityLogItem[] }>(res);
+        setActivity(body?.activity ?? []);
       }
     } catch (error) {
       console.error('Failed to load activity:', error);
@@ -172,10 +175,7 @@ export const CitizenWorkspace: React.FC<CitizenWorkspaceProps> = ({
         method: 'PUT',
         body: JSON.stringify(payload),
       });
-      const body = await response.json();
-      if (!response.ok) {
-        throw new Error(body.error || 'Unable to save profile.');
-      }
+      await readJsonResponse(response, 'Unable to save profile.');
       await Promise.all([refreshUser(), loadDashboard(), loadActivity()]);
       onToast('success', 'Your profile and location preferences have been saved.');
     } catch (error) {

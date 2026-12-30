@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Star, Trash2 } from 'lucide-react';
 import { authFetch } from '../lib/firebase.ts';
+import { readJsonResponse, readJsonSafely } from '../lib/http.ts';
 import { CommuteCalculator } from './CommuteCalculator.tsx';
 import type {
   CommuteExpenseItem,
@@ -76,26 +77,30 @@ export const CommuteSurvivalPanel: React.FC<CommuteSurvivalPanelProps> = ({
   const loadRoutes = useCallback(async () => {
     const res = await authFetch('/api/v1/commute/routes');
     if (res.ok) {
-      const body = await res.json();
-      setRoutes(body.routes ?? []);
+      const body = await readJsonSafely<{ routes?: SavedRouteItem[] }>(res);
+      setRoutes(body?.routes ?? []);
     }
   }, []);
 
   const loadHistory = useCallback(async () => {
     const res = await authFetch('/api/v1/commute/history');
     if (res.ok) {
-      const body = await res.json();
-      setExpenses(body.expenses ?? []);
-      setMonthlyTotal(body.monthlyTotal ?? 0);
-      setCurrentMonth(body.currentMonth ?? '');
+      const body = await readJsonSafely<{
+        expenses?: CommuteExpenseItem[];
+        monthlyTotal?: number;
+        currentMonth?: string;
+      }>(res);
+      setExpenses(body?.expenses ?? []);
+      setMonthlyTotal(body?.monthlyTotal ?? 0);
+      setCurrentMonth(body?.currentMonth ?? '');
     }
   }, []);
 
   const loadDisruptions = useCallback(async () => {
     const res = await authFetch('/api/v1/commute/disruptions');
     if (res.ok) {
-      const body = await res.json();
-      setDisruptions(body.disruptions ?? []);
+      const body = await readJsonSafely<{ disruptions?: TransportDisruptionItem[] }>(res);
+      setDisruptions(body?.disruptions ?? []);
     }
   }, []);
 
@@ -124,8 +129,7 @@ export const CommuteSurvivalPanel: React.FC<CommuteSurvivalPanelProps> = ({
           commuteDaysPerMonth: Number(routeDays),
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not save route.');
+      await readJsonResponse(res, 'Could not save route.');
       setRouteName('');
       setOrigin('');
       setDestination('');
@@ -171,8 +175,7 @@ export const CommuteSurvivalPanel: React.FC<CommuteSurvivalPanelProps> = ({
           notes: expNotes.trim() || null,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not log trip expense.');
+      await readJsonResponse(res, 'Could not log trip expense.');
       setExpNotes('');
       await loadHistory();
       onToast('success', 'Commute expense logged.');
@@ -204,8 +207,7 @@ export const CommuteSurvivalPanel: React.FC<CommuteSurvivalPanelProps> = ({
           description: disDesc.trim(),
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Could not submit report.');
+      await readJsonResponse(res, 'Could not submit report.');
       setDisTitle('');
       setDisArea('');
       setDisDesc('');

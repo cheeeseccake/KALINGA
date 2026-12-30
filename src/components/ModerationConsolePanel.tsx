@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '../lib/firebase.ts';
+import { readJsonSafely } from '../lib/http.ts';
 import type { CommunityReportItem, PriceSubmissionItem } from '../types/kalinga.ts';
 
 interface ModerationConsolePanelProps {
@@ -30,11 +31,16 @@ export const ModerationConsolePanel: React.FC<ModerationConsolePanelProps> = ({ 
   const loadCounts = useCallback(async () => {
     const res = await authFetch('/api/v1/moderation/queue');
     if (res.ok) {
-      const body = await res.json();
-      setCounts({
-        pendingPriceSubmissions: body.pendingPriceSubmissions ?? 0,
-        pendingCommunityReports: body.pendingCommunityReports ?? 0,
-      });
+      const body = await readJsonSafely<{
+        pendingPriceSubmissions?: number;
+        pendingCommunityReports?: number;
+      }>(res);
+      if (body) {
+        setCounts({
+          pendingPriceSubmissions: body.pendingPriceSubmissions ?? 0,
+          pendingCommunityReports: body.pendingCommunityReports ?? 0,
+        });
+      }
     }
   }, []);
 

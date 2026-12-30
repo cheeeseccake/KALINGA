@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Calculator } from 'lucide-react';
+import { readJsonResponse } from '../lib/http.ts';
 import type { CommuteCalcResult, TransportMode } from '../types/kalinga.ts';
 
 interface CommuteCalculatorProps {
@@ -56,10 +57,10 @@ export const CommuteCalculator: React.FC<CommuteCalculatorProps> = ({
           commuteDays: parsedDays,
         }),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Could not calculate commute estimate.');
-      }
+      const data = await readJsonResponse<CommuteCalcResult>(
+        response,
+        'Could not calculate commute estimate.',
+      );
       setResult(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Calculation failed.');
